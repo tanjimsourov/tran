@@ -1,0 +1,131 @@
+services:
+  clip-compare:
+    build:
+      context: .
+    entrypoint: ["python", "/app/compare_clips.py"]
+    command: ["--clips", "/clips", "--history", "/result/abuse_status.csv", "--output", "/result"]
+    volumes:
+      - type: bind
+        source: "${CLIP_SOURCE_DIR:-D:/editorBackend/Abuse_Checker_clips3}"
+        target: /clips
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "./result"
+        target: /result
+  clip-scan:
+    build:
+      context: .
+    init: true
+    entrypoint: ["python", "/app/clip_scan_launcher.py"]
+    command: ["--api", "${API_URL:-https://75.70.2.104:40605}", "--ca-bundle", "/credentials/ca.pem", "--source", "/clips", "--output", "/result/clip-scan-clips34", "--skip-titles-file", "/output/clip_abuse_status.xlsx", "--combined-output", "/output/clip_abuse_status.xlsx", "--batch-size", "1", "--required-window", "40", "--max-inflight", "40", "--upload-workers", "40", "--retry-failed", "--songs-only"]
+    volumes:
+      - type: bind
+        source: "${CLIP_SOURCE_DIR:-D:/editorBackend/Abuse_Checker_clips3}"
+        target: /clips/clips3
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${CLIP_SOURCE_DIR_4:-D:/editorBackend/Abuse_Checker_clips4}"
+        target: /clips/clips4
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${CREDENTIALS_DIR:-./credentials}"
+        target: /credentials
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "./result"
+        target: /result
+      - type: bind
+        source: "./output"
+        target: /output
+  clip-drain:
+    build:
+      context: .
+    init: true
+    entrypoint: ["python", "/app/drain_clips3.py"]
+    environment:
+      API_URL: "${API_URL:-https://75.70.2.104:40605}"
+    volumes:
+      - type: bind
+        source: "${CLIP_SOURCE_DIR:-D:/editorBackend/Abuse_Checker_clips3}"
+        target: /clips
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${CREDENTIALS_DIR:-./credentials}"
+        target: /credentials
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "./result"
+        target: /result
+      - type: bind
+        source: "./output"
+        target: /output
+  clip-verify:
+    build:
+      context: .
+    entrypoint: ["python", "/app/verify_clip_output.py"]
+    command: ["--source", "/clips", "--output", "/output/clip_abuse_status.xlsx", "--minimum", "2500", "--minimum-clips4", "2500"]
+    volumes:
+      - type: bind
+        source: "${CLIP_SOURCE_DIR:-D:/editorBackend/Abuse_Checker_clips3}"
+        target: /clips/clips3
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${CLIP_SOURCE_DIR_4:-D:/editorBackend/Abuse_Checker_clips4}"
+        target: /clips/clips4
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "./output"
+        target: /output
+  clip-stop:
+    build:
+      context: .
+    entrypoint: ["python", "/app/stop_gpu_service.py"]
+    environment:
+      API_URL: "${API_URL:-https://75.70.2.104:40605}"
+    volumes:
+      - type: bind
+        source: "${CREDENTIALS_DIR:-./credentials}"
+        target: /credentials
+        read_only: true
+        bind:
+          create_host_path: false
+  abuse-client:
+    build:
+      context: .
+    init: true
+    restart: "no"
+    environment:
+      EXCLUDE_FOLDER_CONTAINS: "${EXCLUDE_FOLDER_CONTAINS:-Christmas,Karaoke}"
+      API_URL: "${API_URL:-https://75.70.2.104:40605}"
+    volumes:
+      - type: bind
+        source: "${SOURCE_DIR:-D:/Application/Website/ftpPrivate}"
+        target: /media
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${CREDENTIALS_DIR:-./credentials}"
+        target: /credentials
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "./result"
+        target: /result
